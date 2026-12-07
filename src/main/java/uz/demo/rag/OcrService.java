@@ -32,14 +32,6 @@ public class OcrService {
         tesseract.setLanguage(languages);
     }
 
-    public String extractText(InputStream pdf) throws IOException {
-        Map<Integer, String> pages = extractPages(pdf);
-        StringBuilder out = new StringBuilder();
-        pages.forEach((page, text) ->
-                out.append("[page ").append(page).append("]\n").append(text).append("\n\n"));
-        return out.toString();
-    }
-
     public Map<Integer, String> extractPages(InputStream pdf) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf.readAllBytes())) {
             PDFTextStripper stripper = new PDFTextStripper();
