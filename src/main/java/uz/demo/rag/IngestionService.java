@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,13 +23,14 @@ public class IngestionService {
     private final OcrService ocr;
     private final VectorStore vectorStore;
     private final TokenTextSplitter splitter = new TokenTextSplitter();
+    private final Map<String, List<String>> chunkIdsBySource = new HashMap<>();
 
     public IngestionService(OcrService ocr, VectorStore vectorStore) {
         this.ocr = ocr;
         this.vectorStore = vectorStore;
     }
 
-    public int ingest(String filename, InputStream pdf) throws IOException {
+    public synchronized int ingest(String filename, InputStream pdf) throws IOException {
         List<Document> chunks = new ArrayList<>();
         for (Map.Entry<Integer, String> page : ocr.extractPages(pdf).entrySet()) {
             if (page.getValue().isBlank()) {
@@ -42,7 +44,21 @@ public class IngestionService {
         if (chunks.isEmpty()) {
             throw new IOException("The PDF contains no extractable text");
         }
-        vectorStore.add(chunks); // embeds each chunk via the configured embedding model
+        vectorStore.add(chunks);
+        List<String> previousIds = chunkIdsBySource.get(filename);
+        if (previousIds != null) {
+            try {
+                vectorStore.delete(previousIds);
+            } catch (RuntimeException exception) {
+                try {
+                    vectorStore.delete(chunks.stream().map(Document::getId).toList());
+                } catch (RuntimeException cleanupException) {
+                    exception.addSuppressed(cleanupException);
+                }
+                throw exception;
+            }
+        }
+        chunkIdsBySource.put(filename, chunks.stream().map(Document::getId).toList());
         return chunks.size();
     }
 }

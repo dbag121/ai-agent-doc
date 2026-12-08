@@ -1,0 +1,7 @@
+target/
+.vscode/
+.idea/
+*.class
+.env
+__pycache__/
+*.py[cod]

@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY before starting Compose}
+      TESSDATA_PATH: /usr/share/tesseract-ocr/5/tessdata

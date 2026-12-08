@@ -1,0 +1,22 @@
+[
+  {"question":"Who is the builder?","expected_regex":"Cedar Ridge Builders"},
+  {"question":"Who supplies the concrete?","expected_regex":"Northstar Concrete"},
+  {"question":"What is the project address?","expected_regex":"18 Oak Avenue"},
+  {"question":"What date was the agreement signed?","expected_regex":"March 1, 2025|2025-03-01"},
+  {"question":"How long is the contract period?","expected_regex":"120 calendar days"},
+  {"question":"When does work commence?","expected_regex":"April 1, 2025|2025-04-01"},
+  {"question":"What is the contract price?","expected_regex":"480,000"},
+  {"question":"What advance payment is due?","expected_regex":"30%"},
+  {"question":"When is the remaining balance payable?","expected_regex":"30 days"},
+  {"question":"What percentage is retained?","expected_regex":"5%"},
+  {"question":"When is retainage released?","expected_regex":"60 days"},
+  {"question":"What is the delay charge per day?","expected_regex":"750"},
+  {"question":"What is the maximum delay charge?","expected_regex":"10%"},
+  {"question":"How much general liability coverage is required?","expected_regex":"2,000,000"},
+  {"question":"How long is the warranty?","expected_regex":"12 months"},
+  {"question":"What concrete strength is specified?","expected_regex":"30 MPa"},
+  {"question":"What is the daily delivery window in the scanned addendum?","expected_regex":"6:00.*8:00 AM"},
+  {"question":"What certificate must accompany each concrete load?","expected_regex":"batch certificate"},
+  {"question":"What slump is specified in the scanned addendum?","expected_regex":"100.*25 mm"},
+  {"question":"How many days are concrete samples cured?","expected_regex":"7 days"}
+]
