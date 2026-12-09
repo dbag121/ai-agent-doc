@@ -2,7 +2,7 @@
 
 [![Java CI](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml/badge.svg)](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml)
 
-A Java 17 and Spring Boot demo that answers questions about construction PDFs. It extracts PDF text, runs Tesseract OCR on scanned pages, embeds page-level chunks, retrieves relevant passages, and asks an LLM to answer from that context. Each answer includes a separate list of the retrieved document/page references.
+A Java 25 and Spring Boot demo that answers questions about construction PDFs. It extracts PDF text, runs Tesseract OCR on scanned pages, embeds page-level chunks, retrieves relevant passages, and asks an LLM to answer from that context. Each answer includes a separate list of the retrieved document/page references.
 
 The sample contract is synthetic; it contains no real company or customer data. A second page is an image-only scan to demonstrate OCR.
 
@@ -16,7 +16,7 @@ Demo video (2 minutes): add the published competition video URL here.
 
 ## Run locally
 
-Requirements: Java 17+, Maven, Tesseract with `eng` and `rus` trained data, and an OpenAI API key.
+Requirements: Java 25+, Maven, Tesseract with `eng` and `rus` trained data, and an OpenAI API key.
 
 ```powershell
 $env:OPENAI_API_KEY = "your-key"
