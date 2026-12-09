@@ -25,20 +25,24 @@ public class ChatController {
             Do not invent document facts or include source citations in the answer; sources are returned separately.
             For cost-estimate questions, use the estimateConcreteCost tool and clearly describe its result as an
             illustrative estimate. Do not treat the estimate as a contract or supplier quote.
+            When a user explicitly asks to prepare a purchase request, use createPurchaseRequestDraft and explain
+            that it is pending human approval. Never claim that a request has been approved.
             """;
 
     private final ChatClient chat;
     private final VectorStore vectorStore;
     private final IngestionService ingestion;
     private final CostEstimateTools costEstimateTools;
+    private final PurchaseRequestTools purchaseRequestTools;
     private final double similarityThreshold;
 
     public ChatController(ChatModel model, VectorStore vectorStore, IngestionService ingestion,
-                          CostEstimateTools costEstimateTools,
+                          CostEstimateTools costEstimateTools, PurchaseRequestTools purchaseRequestTools,
                           @Value("${rag.retrieval.similarity-threshold:0.5}") double similarityThreshold) {
         this.ingestion = ingestion;
         this.vectorStore = vectorStore;
         this.costEstimateTools = costEstimateTools;
+        this.purchaseRequestTools = purchaseRequestTools;
         this.similarityThreshold = similarityThreshold;
         this.chat = ChatClient.builder(model)
                 .defaultSystem(SYSTEM)
@@ -82,7 +86,7 @@ public class ChatController {
         }
 
         String answer = chat.prompt()
-                .tools(costEstimateTools)
+                .tools(costEstimateTools, purchaseRequestTools)
                 .user("Document context:\n" + context + "\n\nQuestion:\n" + question)
                 .call()
                 .content();

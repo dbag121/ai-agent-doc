@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-labelledby="title description">
+  <title id="title">Construction Document Q&amp;A architecture</title>
+  <desc id="description">PDF ingestion and OCR feed a vector store used by retrieval augmented chat, with estimate and purchase draft tools. Human reviewers approve or reject drafts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#334155"/>
+    </marker>
+    <style>
+      .box { fill: #f8fafc; stroke: #334155; stroke-width: 2; rx: 12; }
+      .tool { fill: #ecfdf5; stroke: #047857; stroke-width: 2; rx: 12; }
+      .human { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; rx: 12; }
+      .label { font: 16px Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .small { font: 13px Arial, sans-serif; fill: #334155; text-anchor: middle; }
+      .edge { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 7 5; }
+    </style>
+  </defs>
+  <rect x="20" y="200" width="135" height="76" class="box"/>
+  <text x="87" y="233" class="label">PDF upload</text>
+  <text x="87" y="257" class="small">contract / safety</text>
+
+  <rect x="205" y="190" width="175" height="96" class="box"/>
+  <text x="292" y="223" class="label">Ingestion service</text>
+  <text x="292" y="248" class="small">PDFBox + Tesseract OCR</text>
+  <text x="292" y="269" class="small">page chunks + embeddings</text>
+
+  <rect x="440" y="200" width="155" height="76" class="box"/>
+  <text x="517" y="233" class="label">Vector store</text>
+  <text x="517" y="257" class="small">in-memory retrieval</text>
+
+  <rect x="670" y="190" width="160" height="96" class="box"/>
+  <text x="750" y="223" class="label">Chat + RAG</text>
+  <text x="750" y="248" class="small">OpenAI chat model</text>
+  <text x="750" y="269" class="small">answer + source refs</text>
+
+  <rect x="870" y="70" width="115" height="76" class="tool"/>
+  <text x="927" y="102" class="label">Estimate tool</text>
+  <text x="927" y="126" class="small">illustrative only</text>
+
+  <rect x="850" y="200" width="145" height="96" class="tool"/>
+  <text x="922" y="233" class="label">Purchase draft</text>
+  <text x="922" y="257" class="small">PENDING_APPROVAL</text>
+  <text x="922" y="279" class="small">agent may create</text>
+
+  <rect x="850" y="360" width="145" height="76" class="human"/>
+  <text x="922" y="393" class="label">Human reviewer</text>
+  <text x="922" y="417" class="small">approve / reject</text>
+
+  <path d="M155 238 H205" class="edge"/>
+  <path d="M380 238 H440" class="edge"/>
+  <path d="M595 238 H670" class="edge"/>
+  <path d="M830 210 L870 135" class="edge"/>
+  <path d="M830 238 H850" class="edge"/>
+  <path d="M922 296 V360" class="edge dashed"/>
+  <text x="793" y="341" class="small">human-only decision</text>
+</svg>

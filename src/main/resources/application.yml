@@ -22,7 +22,7 @@ ocr:
 
 rag:
   retrieval:
-    similarity-threshold: 0.5
+    similarity-threshold: ${RAG_RETRIEVAL_SIMILARITY_THRESHOLD:0.5}
 
 construction:
   estimate:
