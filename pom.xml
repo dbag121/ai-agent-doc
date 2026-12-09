@@ -18,6 +18,7 @@
   <properties>
     <java.version>25</java.version>
     <spring-ai.version>1.0.9</spring-ai.version>
+    <byte-buddy.version>1.18.17</byte-buddy.version>
   </properties>
 
   <dependencyManagement>
