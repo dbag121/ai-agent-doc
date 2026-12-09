@@ -1,19 +1,18 @@
 # Construction Document Q&A
 
+[![Java CI](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml/badge.svg)](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml)
+
 A Java 17 and Spring Boot demo that answers questions about construction PDFs. It extracts PDF text, runs Tesseract OCR on scanned pages, embeds page-level chunks, retrieves relevant passages, and asks an LLM to answer from that context. Each answer includes a separate list of the retrieved document/page references.
 
 The sample contract is synthetic; it contains no real company or customer data. A second page is an image-only scan to demonstrate OCR.
 
 ## Architecture
 
-```text
-PDF upload -> PDFBox text extraction / Tesseract OCR -> page-aware chunks
-           -> OpenAI embeddings -> in-memory vector store
-Question -> similarity search (top 5, threshold 0.5) -> OpenAI chat model
-         -> answer + retrieved source references
-```
+![Application architecture](docs/architecture.svg)
 
-The chat model also has a tool for an illustrative concrete-material estimate. A mock ERP endpoint creates purchase requests in a pending-approval state; a separate human action approves or rejects each request.
+The chat model has tools for an illustrative concrete-material estimate and for drafting a purchase request. A draft remains `PENDING_APPROVAL`; approval and rejection are separate human actions and are not exposed as agent tools.
+
+Demo video (2 minutes): add the published competition video URL here.
 
 ## Run locally
 
@@ -31,6 +30,7 @@ Upload the included sample and ask a question:
 
 ```bash
 curl -F "file=@docs/sample/contract.pdf" http://localhost:8080/api/documents
+curl -F "file=@docs/sample/site-safety-addendum.pdf" http://localhost:8080/api/documents
 curl -H "Content-Type: application/json" \
   -d '{"question":"What is the retainage percentage?"}' \
   http://localhost:8080/api/ask
@@ -41,6 +41,7 @@ The answer response includes `answer` and `sources`. `sources` lists all retriev
 ### Other endpoints
 
 - `POST /api/ask` — JSON body: `{"question":"..."}`. Questions can also request an illustrative concrete estimate, e.g. “Estimate the material cost for 120 cubic metres of concrete.”
+- The agent can call `createPurchaseRequestDraft` when explicitly asked to prepare a purchase request. It returns a pending draft; the agent cannot approve or reject it.
 - `POST /api/erp/purchase-requests` — JSON body: `{"item":"Concrete","quantity":120,"unit":"m3","estimatedUnitPrice":125,"currency":"USD","requestedBy":"site-manager"}`.
 - `GET /api/erp/purchase-requests` — list pending, approved, and rejected mock requests.
 - `POST /api/erp/purchase-requests/{id}/approve` or `/reject` — JSON body: `{"decidedBy":"reviewer","note":"Reviewed"}`.
@@ -57,14 +58,30 @@ The app is available at `http://localhost:8080`. Compose installs Tesseract and 
 
 ## Evaluation and tests
 
-The 20-question synthetic evaluation checks key expected facts with regular expressions against the answer text:
+The evaluation covers facts from both synthetic PDFs, five intentionally absent facts, and five concrete-estimate tool prompts. Its 34 checks use regular expressions against answer text:
 
 ```bash
 curl -F "file=@docs/sample/contract.pdf" http://localhost:8080/api/documents
+curl -F "file=@docs/sample/site-safety-addendum.pdf" http://localhost:8080/api/documents
 python scripts/evaluate.py
 ```
 
 The evaluation requires the app to be running with the sample PDF uploaded and makes live OpenAI requests. It reports per-question results and overall accuracy. The answer checks are a lightweight regression signal, not a semantic or human-quality evaluation.
+
+The retrieval threshold is configurable with `RAG_RETRIEVAL_SIMILARITY_THRESHOLD` (default `0.5`). To compare `0.3`, `0.4`, and `0.5`, restart the app at each value, upload both documents after each restart (the vector store is in memory), and run the complete evaluation:
+
+```powershell
+$env:RAG_RETRIEVAL_SIMILARITY_THRESHOLD = "0.3"
+mvn spring-boot:run
+```
+
+Repeat with `0.4` and `0.5`; record the full evaluation score below and retain the threshold with the best score. These live runs require an OpenAI API key. They were not run in this repository workspace, so no measured score or winning threshold is claimed.
+
+| Evaluation date | Chat model | Similarity threshold | Score |
+|---|---|---:|---:|
+| Pending live run | `gpt-4o-mini` | `0.3` | Not measured |
+| Pending live run | `gpt-4o-mini` | `0.4` | Not measured |
+| Pending live run | `gpt-4o-mini` | `0.5` | Not measured |
 
 Run the Java tests with:
 
@@ -72,14 +89,18 @@ Run the Java tests with:
 mvn test
 ```
 
+GitHub Actions runs this test command on pushes and pull requests.
+
 ## Known limitations
 
 - The vector store and mock ERP requests are in memory; both are lost when the app restarts.
 - The similarity threshold is a starting value and should be calibrated on representative documents and the evaluation set.
 - The evaluation uses exact fact-pattern checks and does not measure groundedness, completeness, or citation precision.
+- Uploaded document text is included in the model prompt. A malicious PDF could contain prompt-injection instructions; document text is not currently isolated from system instructions.
 - Source references report retrieved chunks, not passages verified as used by the model.
 - The concrete price is a configurable demo rate, not a live tender lookup or commercial quote.
 - The ERP endpoints are unauthenticated and are for local demonstration only; they are not connected to 1C or another ERP.
 - Tesseract OCR quality depends on scan quality and installed language data.
+- The two-minute competition demo video has not yet been published or linked.
 
 Only use synthetic or public documents in this repository. Do not commit API keys or real company documents.

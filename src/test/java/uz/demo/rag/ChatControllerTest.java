@@ -32,7 +32,8 @@ class ChatControllerTest {
                 .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Five percent.")))));
         ChatController controller = new ChatController(
                 model, vectorStore, mock(IngestionService.class),
-                new CostEstimateTools(new BigDecimal("125"), "USD"), 0.5);
+                new CostEstimateTools(new BigDecimal("125"), "USD"),
+                new PurchaseRequestTools(new PurchaseRequestService()), 0.5);
 
         Map<String, Object> response = controller.ask(Map.of("question", "What is the retainage?"));
 

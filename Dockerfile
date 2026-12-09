@@ -10,5 +10,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /workspace/target/construction-doc-rag-0.1.0.jar app.jar
+RUN groupadd --system app && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
+USER app:app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
