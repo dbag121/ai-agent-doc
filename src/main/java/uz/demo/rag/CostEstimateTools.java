@@ -4,12 +4,16 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 @Component
 public class CostEstimateTools {
+
+    private static final Logger log = LoggerFactory.getLogger(CostEstimateTools.class);
 
     private final BigDecimal concretePricePerM3;
     private final String currency;
@@ -25,6 +29,7 @@ public class CostEstimateTools {
     public String estimateConcreteCost(
             @ToolParam(description = "Concrete volume in cubic metres; must be greater than zero.")
             BigDecimal volumeM3) {
+        log.info("Tool call estimateConcreteCost");
         if (volumeM3 == null || volumeM3.signum() <= 0) {
             throw new IllegalArgumentException("volumeM3 must be greater than zero");
         }
