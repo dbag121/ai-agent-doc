@@ -1,8 +1,10 @@
+© 2026 Shohjahon Murodov. All rights reserved. This repository is published for review and evaluation only.
+
 # Construction Document Q&A
 
 [![Java CI](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml/badge.svg)](https://github.com/dbag121/ai-agent-doc/actions/workflows/maven.yml)
 
-A Java 17 and Spring Boot demo that answers questions about construction PDFs. It extracts PDF text, runs Tesseract OCR on scanned pages, embeds page-level chunks, retrieves relevant passages, and asks an LLM to answer from that context. Each answer includes a separate list of the retrieved document/page references.
+A Java 25 and Spring Boot demo that answers questions about construction PDFs. It extracts PDF text, runs Tesseract OCR on scanned pages, embeds page-level chunks, retrieves relevant passages, and asks an LLM to answer from that context. Each answer includes a separate list of the retrieved document/page references.
 
 The sample contract is synthetic; it contains no real company or customer data. A second page is an image-only scan to demonstrate OCR.
 
@@ -16,7 +18,7 @@ Demo video (2 minutes): add the published competition video URL here.
 
 ## Run locally
 
-Requirements: Java 17+, Maven, Tesseract with `eng` and `rus` trained data, and an OpenAI API key.
+Requirements: Java 25+, Maven, Tesseract with `eng` and `rus` trained data, and an OpenAI API key.
 
 ```powershell
 $env:OPENAI_API_KEY = "your-key"
@@ -58,7 +60,7 @@ The app is available at `http://localhost:8080`. Compose installs Tesseract and 
 
 ## Evaluation and tests
 
-The evaluation covers facts from both synthetic PDFs, five intentionally absent facts, and five concrete-estimate tool prompts. Its 34 checks use regular expressions against answer text:
+The evaluation covers facts from both synthetic PDFs, five intentionally absent facts, and five concrete-estimate tool prompts. Its 34 answer checks use regular expressions, followed by a purchase-request tool-flow check:
 
 ```bash
 curl -F "file=@docs/sample/contract.pdf" http://localhost:8080/api/documents
@@ -66,7 +68,13 @@ curl -F "file=@docs/sample/site-safety-addendum.pdf" http://localhost:8080/api/d
 python scripts/evaluate.py
 ```
 
-The evaluation requires the app to be running with the sample PDF uploaded and makes live OpenAI requests. It reports per-question results and overall accuracy. The answer checks are a lightweight regression signal, not a semantic or human-quality evaluation.
+The evaluation requires the app to be running with both sample PDFs uploaded and makes live OpenAI requests. It reports per-question results and overall accuracy, asks the model to create a uniquely named purchase-request draft, then verifies through `GET /api/erp/purchase-requests` that exactly one matching entry is `PENDING_APPROVAL`. The answer checks are a lightweight regression signal, not a semantic or human-quality evaluation.
+
+Run the local evaluator tests with:
+
+```bash
+python -m unittest scripts.test_evaluate
+```
 
 The retrieval threshold is configurable with `RAG_RETRIEVAL_SIMILARITY_THRESHOLD` (default `0.5`). To compare `0.3`, `0.4`, and `0.5`, restart the app at each value, upload both documents after each restart (the vector store is in memory), and run the complete evaluation:
 
@@ -77,11 +85,11 @@ mvn spring-boot:run
 
 Repeat with `0.4` and `0.5`; record the full evaluation score below and retain the threshold with the best score. These live runs require an OpenAI API key. They were not run in this repository workspace, so no measured score or winning threshold is claimed.
 
-| Evaluation date | Chat model | Similarity threshold | Score |
-|---|---|---:|---:|
-| Pending live run | `gpt-4o-mini` | `0.3` | Not measured |
-| Pending live run | `gpt-4o-mini` | `0.4` | Not measured |
-| Pending live run | `gpt-4o-mini` | `0.5` | Not measured |
+| Evaluation date | Chat model | Similarity threshold | Answer checks | Draft E2E |
+| --------------- | ---------- | -------------------: | ------------: | --------- |
+| Not run         | `gpt-4o-mini` | `0.3` | Blocked: no OpenAI-enabled app available in workspace | Not run |
+| Not run         | `gpt-4o-mini` | `0.4` | Blocked: no OpenAI-enabled app available in workspace | Not run |
+| Not run         | `gpt-4o-mini` | `0.5` | Blocked: no OpenAI-enabled app available in workspace | Not run |
 
 Run the Java tests with:
 
@@ -96,7 +104,8 @@ GitHub Actions runs this test command on pushes and pull requests.
 - The vector store and mock ERP requests are in memory; both are lost when the app restarts.
 - The similarity threshold is a starting value and should be calibrated on representative documents and the evaluation set.
 - The evaluation uses exact fact-pattern checks and does not measure groundedness, completeness, or citation precision.
-- Uploaded document text is included in the model prompt. A malicious PDF could contain prompt-injection instructions; document text is not currently isolated from system instructions.
+- Uploaded document text is treated as untrusted data by the system prompt and cannot itself authorize a tool call. This reduces, but cannot eliminate, prompt-injection risk.
+- Tool calls are logged by tool name; purchase-request logs include the generated request ID and status.
 - Source references report retrieved chunks, not passages verified as used by the model.
 - The concrete price is a configurable demo rate, not a live tender lookup or commercial quote.
 - The ERP endpoints are unauthenticated and are for local demonstration only; they are not connected to 1C or another ERP.

@@ -6,6 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PurchaseRequestServiceTest {
@@ -32,5 +33,21 @@ class PurchaseRequestServiceTest {
     void rejectsInvalidPurchaseQuantities() {
         assertThrows(IllegalArgumentException.class, () -> service.create(
                 "Concrete", BigDecimal.ZERO, "m3", new BigDecimal("125"), "USD", "site-manager"));
+    }
+
+    @Test
+    void deduplicatesToolDraftRetriesWithinTheWindow() {
+        PurchaseRequest first = service.createToolDraft(
+                "Rebar", new BigDecimal("2.0"), "tonne", new BigDecimal("15"), "USD", "AI assistant");
+        PurchaseRequest retry = service.createToolDraft(
+                "rebar", new BigDecimal("2"), "TONNE", new BigDecimal("16"), "USD", "AI assistant");
+
+        assertEquals(first.id(), retry.id());
+        assertEquals(1, service.list().size());
+
+        PurchaseRequest differentQuantity = service.createToolDraft(
+                "Rebar", new BigDecimal("3"), "tonne", new BigDecimal("15"), "USD", "AI assistant");
+        assertNotEquals(first.id(), differentQuantity.id());
+        assertEquals(2, service.list().size());
     }
 }

@@ -2,12 +2,16 @@ package uz.demo.rag;
 
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 @Component
 public class PurchaseRequestTools {
+
+    private static final Logger log = LoggerFactory.getLogger(PurchaseRequestTools.class);
 
     private final PurchaseRequestService service;
 
@@ -22,6 +26,11 @@ public class PurchaseRequestTools {
             @ToolParam(description = "Quantity unit, such as m3.") String unit,
             @ToolParam(description = "Estimated unit price; must be greater than zero.") BigDecimal estimatedUnitPrice,
             @ToolParam(description = "Currency code, such as USD.") String currency) {
-        return service.create(item, quantity, unit, estimatedUnitPrice, currency, "AI assistant");
+        log.info("Tool call createPurchaseRequestDraft");
+        PurchaseRequest draft = service.createToolDraft(
+                item, quantity, unit, estimatedUnitPrice, currency, "AI assistant");
+        log.info("Tool call createPurchaseRequestDraft completed: id={}, status={}",
+                draft.id(), draft.status());
+        return draft;
     }
 }

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction Document Agent</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --accent: #0f766e; --accent-ink: #ffffff; --warn: #b45309; --warn-bg: #fffbeb;
+    --ok: #047857; --ok-bg: #ecfdf5; --bad: #b91c1c; --bad-bg: #fef2f2; --ai: #4338ca; --ai-bg: #eef2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --card: #111a2e; --text: #e5e7eb; --muted: #94a3b8; --line: #243049;
+      --accent: #2dd4bf; --accent-ink: #042f2e; --warn: #fbbf24; --warn-bg: #2a2110;
+      --ok: #34d399; --ok-bg: #0c2a21; --bad: #f87171; --bad-bg: #2d1416; --ai: #a5b4fc; --ai-bg: #1b2150;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 4px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 40px;
+         display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+          background: var(--accent); color: var(--accent-ink); font-size: 12px; margin-right: 8px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+           background: var(--accent); color: var(--accent-ink); }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button.ok { background: var(--ok); color: #fff; }
+  button.bad { background: var(--bad); color: #fff; }
+  button:disabled { opacity: .5; cursor: progress; }
+  input[type=text], textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg);
+           border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { resize: vertical; min-height: 64px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 160px; }
+  .status { margin-top: 10px; font-size: 14px; }
+  .msg { padding: 8px 10px; border-radius: 8px; margin-top: 8px; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.err { background: var(--bad-bg); color: var(--bad); }
+  .answer { white-space: pre-wrap; margin-top: 12px; padding: 12px; border-radius: 8px;
+            background: var(--bg); border: 1px solid var(--line); }
+  .sources { margin-top: 8px; color: var(--muted); font-size: 13px; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; margin: 2px 4px 2px 0;
+          background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+  .chips { margin-top: 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+  .tag.PENDING_APPROVAL { background: var(--warn-bg); color: var(--warn); }
+  .tag.APPROVED { background: var(--ok-bg); color: var(--ok); }
+  .tag.REJECTED { background: var(--bad-bg); color: var(--bad); }
+  .tag.ai { background: var(--ai-bg); color: var(--ai); margin-left: 6px; }
+  .empty { color: var(--muted); padding: 12px 0; }
+  .table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Construction Document Agent</h1>
+  <p>Ask questions about contracts and site documents. The agent can draft purchase requests; a person approves them.</p>
+</header>
+
+<main>
+  <section>
+    <h2><span class="step">1</span>Upload a PDF</h2>
+    <div class="row">
+      <input id="file" class="grow" type="file" accept="application/pdf">
+      <button id="uploadBtn">Upload</button>
+    </div>
+    <p class="hint">Scanned pages are read with OCR. Use synthetic or public documents only.</p>
+    <div id="uploadStatus" class="status" aria-live="polite"></div>
+    <div id="uploaded" class="chips"></div>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span>Ask a question</h2>
+    <textarea id="question" placeholder="e.g. What is the retainage percentage and when is it released?"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="askBtn">Ask</button>
+      <button class="secondary" data-example="What is the daily delivery window in the scanned addendum?">Example: scanned page</button>
+      <button class="secondary" data-example="Estimate the material cost for 120 cubic metres of concrete and prepare a purchase request.">Example: draft request</button>
+    </div>
+    <div id="askStatus" class="status" aria-live="polite"></div>
+    <div id="answer" class="answer" hidden></div>
+    <div id="sources" class="sources" hidden></div>
+  </section>
+
+  <section class="wide">
+    <h2><span class="step">3</span>Approval queue (mock ERP)</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label for="reviewer">Reviewer name</label>
+      <input id="reviewer" class="grow" type="text" placeholder="Required to approve or reject" autocomplete="off" style="max-width:280px">
+      <button id="refreshBtn" class="secondary">Refresh</button>
+    </div>
+    <div id="queueStatus" class="status" aria-live="polite"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Requested by</th><th>Status</th><th>Decision</th></tr>
+        </thead>
+        <tbody id="queue"></tbody>
+      </table>
+    </div>
+    <div id="queueEmpty" class="empty" hidden>No purchase requests yet. Ask the agent to prepare one.</div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const API = '/api';
+  const $ = (id) => document.getElementById(id);
+
+  function show(el, text, kind) {
+    el.textContent = '';
+    if (!text) return;
+    const d = document.createElement('div');
+    d.className = 'msg ' + (kind || '');
+    d.textContent = text;
+    el.appendChild(d);
+  }
+
+  async function call(url, options) {
+    const res = await fetch(url, options);
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok) {
+      const msg = (body && (body.error || body.message)) || ('Request failed (' + res.status + ')');
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  // 1. Upload
+  $('uploadBtn').addEventListener('click', async () => {
+    const f = $('file').files[0];
+    if (!f) { show($('uploadStatus'), 'Choose a PDF first.', 'err'); return; }
+    const btn = $('uploadBtn');
+    btn.disabled = true;
+    show($('uploadStatus'), 'Reading and indexing ' + f.name + ' (scanned pages take longer)...');
+    try {
+      const fd = new FormData();
+      fd.append('file', f);
+      const r = await call(API + '/documents', { method: 'POST', body: fd });
+      show($('uploadStatus'), 'Indexed ' + r.file + ': ' + r.chunks + ' chunks.', 'ok');
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = r.file + ' · ' + r.chunks + ' chunks';
+      $('uploaded').appendChild(chip);
+      $('file').value = '';
+    } catch (e) {
+      show($('uploadStatus'), e.message, 'err');
+    } finally { btn.disabled = false; }
+  });
+
+  // 2. Ask
+  async function ask() {
+    const q = $('question').value.trim();
+    if (!q) { show($('askStatus'), 'Type a question first.', 'err'); return; }
+    const btn = $('askBtn');
+    btn.disabled = true;
+    $('answer').hidden = true; $('sources').hidden = true;
+    show($('askStatus'), 'Thinking...');
+    try {
+      const r = await call(API + '/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      show($('askStatus'), '');
+      $('answer').textContent = r.answer;
+      $('answer').hidden = false;
+      const src = $('sources');
+      src.textContent = '';
+      const label = document.createElement('span');
+      label.textContent = (r.sources && r.sources.length) ? 'Retrieved from: ' : 'No document passages were retrieved.';
+      src.appendChild(label);
+      (r.sources || []).forEach((s) => {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = s;
+        src.appendChild(c);
+      });
+      src.hidden = false;
+      loadQueue(); // the agent may have drafted a purchase request
+    } catch (e) {
+      show($('askStatus'), e.message, 'err');
+    } finally { btn.disabled = false; }
+  }
+  $('askBtn').addEventListener('click', ask);
+  $('question').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ask();
+  });
+  document.querySelectorAll('[data-example]').forEach((b) =>
+    b.addEventListener('click', () => { $('question').value = b.dataset.example; $('question').focus(); }));
+
+  // 3. Approval queue
+  function td(text) { const c = document.createElement('td'); c.textContent = text; return c; }
+
+  function render(list) {
+    const body = $('queue');
+    body.textContent = '';
+    $('queueEmpty').hidden = list.length > 0;
+    list.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.appendChild(td(r.item));
+      tr.appendChild(td(r.quantity + ' ' + r.unit));
+      tr.appendChild(td(r.estimatedUnitPrice + ' ' + r.currency));
+
+      const by = td(r.requestedBy);
+      if (/^ai\b/i.test(r.requestedBy)) {
+        const t = document.createElement('span');
+        t.className = 'tag ai'; t.textContent = 'AI drafted';
+        by.appendChild(t);
+      }
+      tr.appendChild(by);
+
+      const st = document.createElement('td');
+      const tag = document.createElement('span');
+      tag.className = 'tag ' + r.status;
+      tag.textContent = r.status.replace('_', ' ').toLowerCase();
+      st.appendChild(tag);
+      tr.appendChild(st);
+
+      const act = document.createElement('td');
+      if (r.status === 'PENDING_APPROVAL') {
+        const ok = document.createElement('button');
+        ok.className = 'ok'; ok.textContent = 'Approve';
+        ok.addEventListener('click', () => decide(r.id, 'approve'));
+        const no = document.createElement('button');
+        no.className = 'bad'; no.textContent = 'Reject'; no.style.marginLeft = '6px';
+        no.addEventListener('click', () => decide(r.id, 'reject'));
+        act.appendChild(ok); act.appendChild(no);
+      } else {
+        act.textContent = (r.approvedBy || '') + (r.decisionNote ? ' · ' + r.decisionNote : '');
+      }
+      tr.appendChild(act);
+      body.appendChild(tr);
+    });
+  }
+
+  async function loadQueue() {
+    try { render(await call(API + '/erp/purchase-requests')); show($('queueStatus'), ''); }
+    catch (e) { show($('queueStatus'), e.message, 'err'); }
+  }
+
+  async function decide(id, action) {
+    const who = $('reviewer').value.trim();
+    if (!who) { show($('queueStatus'), 'Enter a reviewer name first.', 'err'); $('reviewer').focus(); return; }
+    try {
+      await call(API + '/erp/purchase-requests/' + encodeURIComponent(id) + '/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decidedBy: who, note: action === 'approve' ? 'Approved in UI' : 'Rejected in UI' })
+      });
+      loadQueue();
+    } catch (e) { show($('queueStatus'), e.message, 'err'); loadQueue(); }
+  }
+
+  $('refreshBtn').addEventListener('click', loadQueue);
+  loadQueue();
+})();
+</script>
+</body>
+</html>
